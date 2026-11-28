@@ -1,0 +1,13 @@
+# Sorties brutes des simulations (regenerables avec scripts/run_*.sh)
+resultats/
+*.pcap
+*Stats.txt
+# LaTeX
+*.aux
+*.log
+*.toc
+*.out
+*.listing
+*.synctex.gz
+# Python
+__pycache__/

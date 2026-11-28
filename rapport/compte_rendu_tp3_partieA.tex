@@ -1,0 +1,752 @@
+\documentclass[11pt,a4paper]{article}
+
+%==================== PACKAGES ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true}
+\usepackage[top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{listings}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-minimum-digits=4}
+\usepackage[colorlinks=true,linkcolor=titreblue,urlcolor=titreblue]{hyperref}
+
+\hypersetup{pdftitle={TP3 -- Simulation LTE/EPC (Partie A)},
+            pdfauthor={Rebah Idriss}}
+\graphicspath{{figures_partieA/}{./}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,decorations.pathmorphing}
+\usepackage{adjustbox}
+
+%==================== COULEURS ====================
+\definecolor{titreblue}{RGB}{44,95,138}
+\definecolor{codebg}{RGB}{18,18,18}
+\definecolor{codefg}{RGB}{235,235,235}
+\definecolor{codekw}{RGB}{110,190,255}
+\definecolor{codecom}{RGB}{90,170,240}
+\definecolor{codestr}{RGB}{230,170,110}
+\definecolor{resgreen}{RGB}{0,120,70}
+% couleurs utilisees par la partie B
+\definecolor{titre}{HTML}{1F4E79}
+\definecolor{nbleu}{HTML}{CFE2F7}
+\definecolor{norange}{HTML}{FBDCCB}
+
+%==================== TITRES ====================
+\titleformat{\section}{\LARGE\bfseries\color{titreblue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\Large\bfseries\color{titreblue}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\large\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{1.4em}{0.6em}
+
+% Chaque question commence sur une nouvelle page (sauf juste apres un titre de partie)
+\usepackage{etoolbox}
+\newif\ifnoclear
+\pretocmd{\section}{\ifnoclear\global\noclearfalse\else\clearpage\fi}{}{}
+
+% Titres de partie (A, B) et de groupe de questions (partie B)
+\newcounter{partienum}
+\renewcommand{\theHsection}{\arabic{partienum}.\arabic{section}}
+\newcommand{\partiecourante}{}
+\newcommand{\partie}[1]{\clearpage\stepcounter{partienum}\setcounter{section}{0}%
+  \gdef\partiecourante{#1}\phantomsection\addcontentsline{toc}{part}{#1}%
+  {\noindent\raggedright\huge\bfseries\color{titreblue}#1\par}\vspace{0.3em}%
+  \noindent{\color{titreblue}\rule{\linewidth}{1.2pt}}\par\vspace{1em}\global\nocleartrue}
+\setlength{\emergencystretch}{2.5em}
+\newcommand{\groupe}[2]{\clearpage\phantomsection\addcontentsline{toc}{subsection}{#2}%
+  {\noindent\Large\bfseries\color{titreblue}#1\par}\vspace{0.6em}\global\nocleartrue}
+
+%==================== EN-TETE ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small TP3 : Protocoles des réseaux mobiles}
+\fancyhead[R]{\small\partiecourante}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\setlength{\headheight}{14pt}
+
+\captionsetup{font=small,labelfont=bf,labelsep=endash}
+
+%==================== CODE ====================
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\footnotesize\color{codefg},
+  keywordstyle=\color{codekw},
+  commentstyle=\color{codecom},
+  stringstyle=\color{codestr},
+  breaklines=true, showstringspaces=false, columns=fullflexible, keepspaces=true,
+  aboveskip=0pt, belowskip=0pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1
+           {ô}{{\^o}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {É}{{\'E}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{term}{style=cpp, language=, keywordstyle=\color{codefg}}
+\lstset{style=cpp}
+\tcbset{codebox/.style={enhanced, breakable, colback=codebg, colframe=codebg, arc=0mm,
+  boxrule=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt, before skip=0.8em, after skip=0.8em}}
+\lstnewenvironment{rawcode}[1][]{\lstset{#1}}{}
+\renewenvironment{lstlisting}[1][]{%
+  \tcblisting{codebox, listing only, listing options={style=cpp,#1}}}{\endtcblisting}
+\newcommand{\codefile}[1]{\tcbinputlisting{codebox, listing only,
+  listing options={style=cpp}, listing file={#1}}}
+
+%==================== ENCADRES ====================
+\newtcolorbox{enonce}{enhanced, breakable, colback=gray!6, colframe=gray!45,
+  boxrule=0.5pt, arc=1.5mm, left=6pt, right=6pt, top=3pt, bottom=3pt}
+\newtcolorbox{interpretation}[1][Interprétation]{enhanced, breakable,
+  colback=titreblue!5, colframe=titreblue, coltitle=white, fonttitle=\bfseries,
+  title=#1, arc=1.5mm, boxrule=0.8pt, left=6pt, right=6pt, top=4pt, bottom=4pt}
+
+\setlist[itemize]{itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+%==================== MACROS DE LA PARTIE B ====================
+\lstdefinestyle{terminal}{style=term}
+\newcommand{\codeB}[3]{\par\noindent\tcbinputlisting{codebox, listing only,
+  listing options={style=cpp,firstline=#2,lastline=#3}, listing file={partieB/#1.cc}}\par}
+% Capture d'ecran : deposer partieB/captures/<nom>.png puis recompiler
+\newcommand{\capture}[3]{%
+  \IfFileExists{partieB/captures/#1.png}{%
+    \begin{figure}[H]\centering\includegraphics[width=0.95\linewidth,height=0.42\textheight,keepaspectratio]{partieB/captures/#1.png}\caption{#2}\end{figure}%
+  }{%
+    \begin{figure}[H]\centering
+    \begin{tcolorbox}[enhanced,colback=black!3,frame hidden,borderline={0.7pt}{0pt}{black!50,dashed},sharp corners,left=7pt,right=7pt,top=5pt,bottom=5pt,fontupper=\small,before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.3em}\raggedright}]
+    {\bfseries Capture à insérer :} \texttt{captures/#1.png}\par #3
+    \end{tcolorbox}
+    \caption{#2}\end{figure}%
+  }%
+}
+\newcommand{\cmdl}[1]{{\ttfamily\footnotesize #1}\par}
+\newcommand{\fig}[3][0.78]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{#2}\caption{#3}\end{figure}}
+\newcommand{\idee}[1]{\par\medskip\noindent\textbf{#1}\par}
+\tikzset{nd/.style={circle,draw=titre,fill=nbleu!60,minimum size=7mm,inner sep=0pt,font=\small},fl/.style={-{Latex[length=2mm]},thick},bx/.style={rectangle,rounded corners=2pt,draw=titre,fill=nbleu!45,align=center,font=\footnotesize,inner sep=4pt},bo/.style={rectangle,rounded corners=2pt,draw=orange!70!black,fill=norange,align=center,font=\footnotesize,inner sep=4pt}}
+
+\begin{document}
+
+%==================== PAGE DE GARDE ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{minipage}[c]{0.2\linewidth}
+  \includegraphics[width=\linewidth]{logo_insat.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\linewidth}
+  \centering\small
+  \textbf{RÉPUBLIQUE TUNISIENNE}\\[2pt]
+  Ministère de l'Enseignement Supérieur et de la\\ Recherche Scientifique\\[2pt]
+  Université de Carthage\\[2pt]
+  \textbf{Institut National des Sciences Appliquées et\\ de Technologie (INSAT)}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.15\linewidth}
+  \includegraphics[width=\linewidth]{logo_carthage.png}
+\end{minipage}
+
+\vspace{1.2cm}
+\noindent\rule{\linewidth}{0.6pt}
+\begin{center}
+  \vspace{0.4cm}
+  {\LARGE Rapport de travaux pratique N°3}\\[1cm]
+  \rule{0.6\linewidth}{0.6pt}\\[1cm]
+  {\Large Simulation LTE/EPC\\ (Partie A)}
+  \vspace{0.4cm}
+\end{center}
+\noindent\rule{\linewidth}{0.6pt}
+
+\vspace{1.5cm}
+\begin{center}
+  {\large\textbf{Encadré par :}}\\[4pt]
+  Dr Afif Meriem\\[1.2cm]
+  {\large\textbf{Présenté par :}}\\[4pt]
+  Rebah Idriss\\[0.6cm]
+  \textbf{RT 4/1}\\[1.4cm]
+  \textbf{Année Universitaire : 2026--2027}
+\end{center}
+\end{titlepage}
+
+%==================== SOMMAIRE ====================
+\tableofcontents
+\clearpage
+
+%==================== INTRODUCTION ====================
+\gdef\partiecourante{Environnement et paramètres communs}
+\section*{Environnement et paramètres communs}
+\addcontentsline{toc}{section}{Environnement et paramètres communs}
+
+\noindent\textbf{Le TP3 aborde les réseaux cellulaires 4G sous NS-3 : la partie A étudie
+l'architecture LTE/EPC, le débit radio en fonction de la distance et de la mobilité, puis
+le handover entre deux eNodeB.}
+\medskip
+
+Toutes les simulations utilisent NS-3.48 et le module \code{lte} (\code{src/lte}). Les
+programmes sont dans \code{scratch/} : \code{tp3-a1-ping.cc} (A.1),
+\code{tp3-a-lte.cc} (A.3 à A.5, paramétré en ligne de commande) et
+\code{tp3-a6-handover.cc} (A.6). Les paramètres non modifiés sont les valeurs par défaut de
+NS-3 :
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Paramètre & Valeur \\
+\midrule
+Bande passante & 5 MHz (25 RB) en DL et en UL \\
+Fréquences (EARFCN) & DL 2120 MHz (100), UL 1930 MHz (18100) \\
+Puissance d'émission & eNodeB 30 dBm, UE 10 dBm \\
+Ordonnanceur MAC & Proportional Fair (\code{PfFfMacScheduler}) \\
+Mode RLC & UM (\emph{Unacknowledged Mode}) \\
+Propagation (A.3 à A.6) & log-distance : $L(d) = 39 + 30\,\log_{10}(d)$ dB \\
+Évanouissements rapides (fading) & non modélisés \\
+Lien SGi (PGW -- RemoteHost) & 100 Gb/s, 10 ms \\
+\bottomrule
+\end{tabular}
+\caption{Paramètres communs des simulations}
+\label{tab:params}
+\end{table}
+
+\paragraph{Modèle de propagation.} Le modèle de propagation indique de combien le signal
+s'affaiblit avec la distance. Par défaut, NS-3 utilise le modèle de Friis, qui suppose un
+espace vide, sans obstacles : le signal porterait alors à plusieurs dizaines de kilomètres,
+ce qui n'est pas réaliste. Nous utilisons à la place le modèle \textbf{log-distance}, plus
+proche d'un milieu urbain :
+\[
+  L(d) = 39 + 30\,\log_{10}(d) \quad \text{(dB, $d$ en mètres)}
+\]
+\begin{itemize}
+  \item \textbf{39 dB} : la perte à 1 m de l'antenne ;
+  \item \textbf{30} : la perte augmente de 30 dB chaque fois que la distance est multipliée
+        par 10 (contre 20 dB dans le vide). Les obstacles affaiblissent le signal plus vite.
+\end{itemize}
+\begin{lstlisting}
+lteHelper->SetAttribute("PathlossModel",
+                        StringValue("ns3::LogDistancePropagationLossModel"));
+lteHelper->SetPathlossModelAttribute("Exponent", DoubleValue(3.0));       // le "30"
+lteHelper->SetPathlossModelAttribute("ReferenceLoss", DoubleValue(39.0)); // le "39 dB"
+\end{lstlisting}
+
+\paragraph{Répétition des simulations.} Quand le scénario contient du hasard (A.5 : trajet
+aléatoire de l'UE), chaque simulation est répétée \textbf{5 fois avec un tirage aléatoire
+différent} (paramètre \code{--run}), puis nous donnons la moyenne $\pm$ l'écart-type. Les
+scénarios sans hasard (UE fixe, ou trajet en ligne droite) donnent toujours le même
+résultat : une seule simulation suffit.
+
+%==================== A.1 ====================
+\partie{Partie A : architecture et simulation LTE/EPC}
+\section{Question 1 : simulation LTE/EPC de bout en bout}
+
+\begin{enonce}
+Exécuter \code{lena-simple-epc.cc} (ou le squelette complété) et vérifier la connectivité de
+bout en bout par un ping entre le remote host et l'UE.
+\end{enonce}
+
+L'exemple officiel \code{lena-simple-epc} s'exécute sans erreur et produit les fichiers de
+traces LTE. Nous avons ensuite écrit \code{tp3-a1-ping.cc} à partir du squelette de
+l'énoncé : un eNodeB, un UE fixe à 100 m et un RemoteHost relié au PGW. Deux applications
+\code{Ping} vérifient la connectivité dans les deux sens.
+
+\begin{lstlisting}
+// Le RemoteHost doit savoir que le reseau des UE (7.0.0.0/8) est derriere le PGW
+remoteHostStaticRouting->AddNetworkRouteTo(Ipv4Address("7.0.0.0"),
+                                           Ipv4Mask("255.0.0.0"), 1);
+// Passerelle par defaut de l'UE : le PGW (7.0.0.1)
+ueStaticRouting->SetDefaultRoute(epcHelper->GetUeDefaultGatewayAddress(), 1);
+// Attachement : active la porteuse EPS par defaut
+lteHelper->Attach(ueLteDevs.Get(0), enbLteDevs.Get(0));
+
+PingHelper pingDl(ueIpIface.GetAddress(0));   // RemoteHost -> UE
+pingDl.Install(remoteHost).Start(Seconds(1.0));
+PingHelper pingUl(remoteHostAddr);             // UE -> RemoteHost
+pingUl.Install(ueNodes.Get(0)).Start(Seconds(1.5));
+\end{lstlisting}
+
+Les pings démarrent à 1 s, après la procédure d'attachement (RRC + NAS) qui crée la
+porteuse EPS par défaut.
+
+\begin{lstlisting}[style=term]
+$ ./ns3 run "tp3-a1-ping --distance=100"
+RemoteHost : 1.0.0.2   UE : 7.0.0.2   passerelle UE (PGW) : 7.0.0.1
+--- 7.0.0.2 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3500ms
+rtt min/avg/max/mdev = 35/35/35/0 ms
+--- 1.0.0.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 3000ms
+rtt min/avg/max/mdev = 34/34/34/0 ms
+\end{lstlisting}
+
+\paragraph{Décomposition du RTT.} Les horodatages des captures pcap donnent, pour le ping
+RemoteHost $\rightarrow$ UE :
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Événement & Instant (s) & Écart \\
+\midrule
+Echo Request émis par le RemoteHost & 1,000000 & \\
+Echo Request sur S1-U (entrée eNodeB) & 1,010000 & 10 ms (SGi) \\
+Echo Reply sur S1-U (sortie eNodeB) & 1,025928 & 15,9 ms (radio aller-retour) \\
+Echo Reply reçu par le RemoteHost & 1,035928 & 10 ms (SGi) \\
+\bottomrule
+\end{tabular}
+\caption{Décomposition du RTT de 35 ms}
+\end{table}
+
+\begin{interpretation}
+\begin{itemize}
+  \item Connectivité vérifiée dans les deux sens, sans perte.
+  \item RTT de 35 ms = 20 ms sur le lien SGi (aller et retour) + 15,9 ms sur l'interface
+        radio. Les liens S1-U et S5 ont un délai nul par défaut.
+  \item La partie radio est dominée par le sens montant : l'UE doit envoyer une
+        \emph{Scheduling Request} et attendre une autorisation (\emph{UL grant}) avant
+        de transmettre.
+  \item \textbf{TTL de 63} à l'arrivée (64 au départ) : un seul routeur IP traversé, le PGW.
+        L'eNodeB et le SGW transportent le paquet dans un tunnel (question 2).
+\end{itemize}
+\end{interpretation}
+
+%==================== A.2 ====================
+\section{Question 2 : rôle des entités de l'EPC}
+
+\begin{enonce}
+Expliquer, schéma à l'appui, le rôle des entités eNodeB, SGW, PGW et de l'interface S1.
+\end{enonce}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{a2_architecture_epc.png}
+\caption{Architecture LTE/EPC simulée, avec les adresses observées dans les captures de A.1}
+\label{fig:archi}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{>{\bfseries}l p{11.5cm}}
+\toprule
+Entité & Rôle \\
+\midrule
+eNodeB & Station de base. Gère l'interface radio Uu avec l'UE (pile PDCP/RLC/MAC/PHY,
+ordonnancement des ressources, contrôle de la radio et du handover). Encapsule le trafic
+de l'UE dans le tunnel GTP-U vers le SGW. \\
+SGW & \emph{Serving Gateway}. Point d'ancrage de la mobilité : lors d'un handover, seul
+le tunnel SGW--eNodeB est modifié et le reste du réseau ne voit pas le changement. \\
+PGW & \emph{PDN Gateway}. Porte vers le réseau externe (interface SGi). Attribue l'adresse
+IP de l'UE (7.0.0.2), joue le rôle de passerelle par défaut (7.0.0.1). Grâce aux filtres
+\textbf{TFT}, il place chaque flux descendant dans la bonne porteuse EPS (QoS). \\
+MME & Plan de contrôle : attachement, création et modification des porteuses EPS, gestion
+de la mobilité. Aucune donnée utilisateur ne le traverse. Il est simplifié dans NS-3. \\
+S1 & Interface eNodeB--cœur de réseau, en deux parties : \textbf{S1-U} vers le SGW
+(données, tunnel GTP-U sur UDP/IP) et \textbf{S1-MME} vers le MME (signalisation S1-AP). \\
+X2 & Interface directe entre deux eNodeB, utilisée lors du handover (question 6) : l'ancien
+eNodeB y transfère le contexte de l'UE et ses paquets en attente. \\
+\bottomrule
+\end{tabular}
+\caption{Rôle des entités de l'architecture EPC}
+\end{table}
+
+\paragraph{Vérification dans les captures.} Dans NS-3.48, les interfaces SGi, S5, S11 et
+S1-U sont des liens point-à-point : \code{EnablePcapAll} les capture toutes.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{llll}
+\toprule
+Fichier & Interface & Réseau & Contenu observé \\
+\midrule
+\code{tp3-a1-3-1.pcap} & SGi (PGW--RemoteHost) & 1.0.0.0/8 & ICMP en clair, 1.0.0.2 $\leftrightarrow$ 7.0.0.2 \\
+\code{tp3-a1-4-2.pcap} & S1-U (eNodeB--SGW) & 10.0.0.0 & UDP 2152 (GTP-U), ICMP encapsulé \\
+\code{tp3-a1-1-1.pcap} & S5 (SGW--PGW) & 14.0.0.0 & GTP-C (UDP 2123) à 0,02 s, puis GTP-U \\
+\code{tp3-a1-1-2.pcap} & S11 (SGW--MME) & 13.0.0.0 & GTP-C uniquement (création de session) \\
+\bottomrule
+\end{tabular}
+\caption{Contenu des captures pcap par interface}
+\end{table}
+
+Un paquet capturé sur S1-U montre l'encapsulation :
+
+\begin{lstlisting}[style=term]
+IP 10.0.0.6.2152 > 10.0.0.5.2152: UDP, length 96
+  GTP-U : type 0xFF (G-PDU), longueur 88, TEID = 0x00000001
+    IP 1.0.0.2 > 7.0.0.2 : ICMP echo request (84 octets)
+\end{lstlisting}
+
+La charge UDP de 96 octets correspond aux 12 octets de l'en-tête GTP-U plus le paquet IP
+d'origine de 84 octets. Le TEID identifie le tunnel de la porteuse EPS de l'UE.
+
+\begin{interpretation}
+Dans le cœur de réseau, le trafic de l'utilisateur circule dans un tunnel GTP-U, et
+l'adresse 7.0.0.2 de l'UE n'est jamais routée entre l'eNodeB et le PGW. Ce découplage
+permet la mobilité : lors d'un handover, seule l'extrémité eNodeB du tunnel change et
+\textbf{l'UE garde la même adresse IP}. Le plan de contrôle (GTP-C sur
+S11/S5, S1-AP vers le MME) n'intervient qu'à l'établissement de la session.
+\end{interpretation}
+
+%==================== A.3 ====================
+\section{Question 3 : débit descendant et montant en fonction du temps}
+
+\begin{enonce}
+Activer les traces LTE et exploiter \code{DlRlcStats}/\code{UlRlcStats} pour tracer le débit
+DL et UL en fonction du temps.
+\end{enonce}
+
+Le programme \code{tp3-a-lte.cc} place l'UE fixe à 100 m de l'eNodeB et génère deux flux
+UDP CBR de 30 Mb/s chacun (paquets de 1200 octets), en DL et en UL. Ce débit dépasse
+volontairement la capacité de la cellule, afin de la mesurer.
+\begin{lstlisting}
+// Periode d'echantillonnage des traces RLC/PDCP : 0,1 s (0,25 s par defaut)
+Config::SetDefault("ns3::RadioBearerStatsCalculator::EpochDuration",
+                   TimeValue(Seconds(0.1)));
+lteHelper->EnableTraces();   // DlRlcStats.txt, UlRlcStats.txt, DlRsrpSinrStats.txt
+\end{lstlisting}
+
+Chaque ligne de \code{DlRlcStats.txt} donne, pour un intervalle $[t_{\text{début}},
+t_{\text{fin}}]$, le nombre d'octets reçus par porteuse. Le débit vaut
+$D = 8\cdot\text{RxBytes}/(t_{\text{fin}} - t_{\text{début}})$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{a3_debit_temps.png}
+\caption{Débit RLC reçu en fonction du temps (UE fixe à 100 m, trafic UDP saturant)}
+\label{fig:a3}
+\end{figure}
+
+\begin{interpretation}
+\begin{itemize}
+  \item Aucun trafic avant 1 s, pendant la phase d'attachement de l'UE.
+  \item Le débit plafonne à \textbf{17,5 Mb/s en DL} et \textbf{18,3 Mb/s en UL} pour
+        30 Mb/s offerts. C'est la capacité de la cellule (25 RB). Le surplus est rejeté
+        dans le buffer RLC.
+  \item Les traces contiennent exactement 100 PDU par intervalle de 100 ms : un bloc de
+        transport par sous-trame (TTI de 1 ms), soit 2196 octets/ms en DL et 2292
+        octets/ms en UL.
+  \item Le débit est constant, car l'UE est fixe et le canal n'a pas d'évanouissement. Le
+        CQI ne varie pas et l'eNodeB conserve le même MCS.
+\end{itemize}
+\end{interpretation}
+
+%==================== A.4 ====================
+\section{Question 4 : débit et RSRP en fonction de la distance}
+
+\begin{enonce}
+Faire varier la distance UE--eNodeB (position constante), mesurer le débit et le RSRP,
+tracer le débit en fonction de la distance et interpréter la dégradation.
+\end{enonce}
+
+Nous avons lancé 14 simulations, avec l'UE fixe entre 50 m et 2 km
+(\code{--distance=d}) et le même trafic saturant qu'en A.3. Le RSRP et le SINR sont lus
+dans \code{DlRsrpSinrStats.txt} (trace PHY activée par \code{EnableTraces()}). Le RSRP y
+est donné en watts par élément de ressource ; nous le convertissons en dBm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{a4_debit_rsrp_distance.png}
+\caption{Débit (à gauche), RSRP et SINR (à droite) en fonction de la distance UE--eNodeB}
+\label{fig:a4}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{rrrrr}
+\toprule
+Distance (m) & DL (Mb/s) & UL (Mb/s) & RSRP (dBm) & SINR (dB) \\
+\midrule
+50   & 17,03 & 17,72 & $-84,7$  & 38,5 \\
+100  & 17,03 & 17,72 & $-93,8$  & 29,5 \\
+200  & 17,03 & 10,31 & $-102,8$ & 20,4 \\
+300  & 9,22  & 6,22  & $-108,1$ & 15,2 \\
+500  & 6,00  & 2,50  & $-114,7$ & 8,5 \\
+700  & 3,25  & 1,04  & $-119,1$ & 4,1 \\
+1000 & 1,67  & 0     & $-123,8$ & $-0,5$ \\
+1200 & 0,83  & 0     & $-126,1$ & $-2,9$ \\
+1500 & 0     & 0     & $-129,1$ & $-5,8$ \\
+\bottomrule
+\end{tabular}
+\caption{Débit, RSRP et SINR mesurés (extrait des 14 distances simulées)}
+\end{table}
+
+\begin{interpretation}
+\begin{itemize}
+  \item \textbf{Affaiblissement.} Le RSRP suit exactement le modèle. La puissance de
+        l'eNodeB est répartie sur $25 \times 12 = 300$ sous-porteuses, soit
+        $30 - 10\log_{10}300 = 5{,}2$ dBm chacune, d'où
+        $\text{RSRP} = 5{,}2 - 39 - 30\log_{10}d$. À 300 m, cela donne $-108{,}1$ dBm, la
+        valeur mesurée. Le RSRP perd 9 dB à chaque doublement de la distance.
+  \item \textbf{Adaptation de lien (AMC).} Quand le SINR baisse, l'UE remonte un CQI plus
+        faible et l'eNodeB choisit un MCS plus robuste (64QAM, puis 16QAM, puis QPSK) : moins
+        de bits par bloc de ressources, d'où un débit décroissant par paliers.
+  \item \textbf{Uplink plus fragile.} L'UE émet à 10 dBm contre 30 dBm pour l'eNodeB,
+        soit 20 dB de moins. L'UL se dégrade dès 200 m et s'interrompt vers 1 km, alors que
+        le DL tient jusqu'à 1,2 km. Le DL survit sans UL car NS-3 transmet sans erreur les
+        retours de contrôle (CQI, acquittements HARQ) ; un vrai réseau couperait vers 1 km.
+  \item \textbf{Perte de couverture.} Au-delà de 1,5 km, le SINR est négatif : aucune
+        donnée ne passe.
+  \item \textbf{RSRP et SINR.} Sans interférence, $\text{SINR} = \text{RSRP} - N$ (bruit
+        $N \approx -123$ dBm) : les courbes sont parallèles.
+\end{itemize}
+\end{interpretation}
+
+%==================== A.5 ====================
+\section{Question 5 : effet de la vitesse (RandomWalk2d)}
+
+\begin{enonce}
+Remplacer la mobilité de l'UE par \code{RandomWalk2dMobilityModel} avec différentes
+vitesses ; observer l'effet sur la stabilité de la connexion et le débit moyen.
+\end{enonce}
+
+L'UE démarre à moins de 50 m de l'eNodeB, puis se déplace en marche aléatoire dans un carré
+de $\pm$700 m. Il change de direction toutes les 2 s. Chaque simulation dure 60 s, avec le
+même trafic saturant qu'en A.3. Nous avons testé 5 vitesses (1, 3, 10, 20 et 30 m/s)
+avec 5 graines chacune. Le programme enregistre la distance UE--eNodeB toutes les 0,1 s.
+\begin{lstlisting}
+mobUe.SetMobilityModel("ns3::RandomWalk2dMobilityModel",
+    "Bounds", RectangleValue(Rectangle(-area, area, -area, area)),
+    "Speed",  StringValue("ns3::ConstantRandomVariable[Constant=" + v + "]"),
+    "Mode",   StringValue("Time"),
+    "Time",   TimeValue(Seconds(2.0)));
+\end{lstlisting}
+
+La stabilité est mesurée par le pourcentage du temps pendant lequel le débit DL (fenêtres
+de 100 ms) est inférieur à 50 \% du débit maximal de la cellule.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{rccccc}
+\toprule
+Vitesse (m/s) & DL (Mb/s) & UL (Mb/s) & Temps dégradé (\%) & Dist. moy. (m) & Dist. max (m) \\
+\midrule
+1  & $17,10 \pm 0,00$ & $17,84 \pm 0,00$ & $0,0 \pm 0,0$  & 38  & 42 \\
+3  & $17,10 \pm 0,00$ & $17,84 \pm 0,00$ & $0,0 \pm 0,0$  & 41  & 57 \\
+10 & $17,10 \pm 0,00$ & $17,30 \pm 1,21$ & $0,0 \pm 0,0$  & 65  & 118 \\
+20 & $16,45 \pm 1,07$ & $15,29 \pm 3,06$ & $0,3 \pm 0,7$  & 111 & 213 \\
+30 & $15,22 \pm 2,52$ & $13,09 \pm 4,05$ & $8,7 \pm 14,0$ & 159 & 310 \\
+\bottomrule
+\end{tabular}
+\caption{Effet de la vitesse (moyenne $\pm$ écart-type sur 5 graines)}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{a5_vitesse_bilan.png}
+\caption{Débit moyen (à gauche), temps en débit dégradé et distance maximale atteinte (à droite)}
+\label{fig:a5bilan}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{a5_exemple_temporel.png}
+\caption{Débit DL et distance à l'eNodeB au cours du temps, à 1 m/s et à 30 m/s (graine 5)}
+\label{fig:a5temps}
+\end{figure}
+
+\begin{interpretation}
+\begin{itemize}
+  \item À faible vitesse, l'UE reste près de l'eNodeB. Le débit est maximal et identique
+        pour toutes les graines.
+  \item Quand la vitesse augmente, l'UE explore une zone plus large (310 m de distance
+        maximale à 30 m/s). Le débit moyen baisse et varie par paliers au gré des
+        changements de MCS (figure~\ref{fig:a5temps}). L'UL, plus sensible à la distance,
+        est le plus affecté.
+  \item L'écart-type entre graines augmente avec la vitesse : le résultat dépend du trajet
+        aléatoire suivi.
+  \item \textbf{Ce n'est pas la vitesse elle-même qui dégrade le débit.} Sans modèle de
+        fading, le canal ne dépend que de la distance. Comme l'UE part près de l'eNodeB,
+        aller plus vite revient à s'éloigner davantage. Si l'UE partait d'un point
+        quelconque de la zone, la vitesse ne changerait pas le débit moyen, seulement sa
+        variabilité au cours du temps.
+\end{itemize}
+\end{interpretation}
+
+\subsection*{Complément : évanouissements rapides (fading)}
+
+Pour faire apparaître un vrai effet de la vitesse, nous avons ajouté au canal les traces
+d'évanouissements fournies avec le module LTE : un piéton (modèle EPA, 3 km/h) et un
+véhicule (modèle EVA, 60 km/h). L'UE est fixe à 300 m, avec le même trafic saturant, et
+chaque cas est lancé avec 5 graines.
+\begin{lstlisting}
+lteHelper->SetAttribute("FadingModel", StringValue("ns3::TraceFadingLossModel"));
+lteHelper->SetFadingModelAttribute("TraceFilename", StringValue(
+    ".../src/lte/model/fading-traces/fading_trace_EVA_60kmph.fad"));
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Canal (UE à 300 m) & DL (Mb/s) & UL (Mb/s) & Variation du DL sur 100 ms \\
+\midrule
+Sans fading & $9,25 \pm 0,00$ & $6,26 \pm 0,00$ & 0,00 Mb/s \\
+EPA, piéton 3 km/h & $6,13 \pm 0,23$ & $2,89 \pm 0,30$ & 2,53 Mb/s \\
+EVA, véhicule 60 km/h & $3,91 \pm 0,02$ & $0,80 \pm 0,05$ & 0,35 Mb/s \\
+\bottomrule
+\end{tabular}
+\caption{Effet des évanouissements rapides (moyenne $\pm$ écart-type sur 5 graines)}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{a5_fading.png}
+\caption{Débit DL à 300 m sans fading, avec fading piéton et avec fading véhiculaire (graine 1)}
+\label{fig:a5fading}
+\end{figure}
+
+\begin{interpretation}
+\begin{itemize}
+  \item Le fading fait chuter le débit : $-34$ \% pour un piéton, $-58$ \% pour un véhicule.
+        L'UL, déjà limité par la puissance de l'UE, tombe à 0,8 Mb/s à 60 km/h.
+  \item \textbf{À 60 km/h}, le décalage Doppler vaut $f_d = v f/c \approx 118$ Hz : le canal
+        change en quelques millisecondes, plus vite que les rapports de CQI. L'eNodeB choisit
+        son MCS d'après un état du canal déjà dépassé, d'où des erreurs et des
+        retransmissions. Le débit est faible mais régulier.
+  \item \textbf{À 3 km/h}, le canal varie lentement : l'adaptation de lien suit, mais l'UE
+        subit de longs creux. Le débit moyen est meilleur, mais il fluctue fortement.
+\end{itemize}
+\end{interpretation}
+
+%==================== A.6 ====================
+\section{Question 6 : handover X2 entre deux eNodeB}
+
+\begin{enonce}
+Ajouter un second eNodeB, faire traverser les deux cellules à l'UE, activer X2 et un
+algorithme de handover automatique ; identifier l'instant du handover à partir des traces
+RRC et son impact sur le débit et le RSRP.
+\end{enonce}
+
+\paragraph{Scénario (\code{tp3-a6-handover.cc}).} eNB1 est placé en $x=0$ et eNB2 en
+$x=1000$ m. L'UE, attaché à eNB1, se déplace en ligne droite de $x=100$ à $x=900$ m à
+20 m/s, avec le modèle \code{ConstantVelocity\-MobilityModel}. Il reçoit un flux UDP CBR descendant de
+10 Mb/s.
+
+\begin{lstlisting}
+lteHelper->SetHandoverAlgorithmType("ns3::A2A4RsrqHandoverAlgorithm");
+lteHelper->SetHandoverAlgorithmAttribute("ServingCellThreshold", UintegerValue(30));
+lteHelper->SetHandoverAlgorithmAttribute("NeighbourCellOffset", UintegerValue(1));
+...
+lteHelper->AddX2Interface(enbNodes);   // interface X2 eNB1 <-> eNB2
+
+Config::Connect("/NodeList/*/DeviceList/*/LteUeRrc/HandoverStart",
+                MakeCallback(&HandoverStart));
+Config::Connect("/NodeList/*/DeviceList/*/LteUeRrc/HandoverEndOk",
+                MakeCallback(&HandoverEndOk));
+Config::ConnectWithoutContext(
+  "/NodeList/*/DeviceList/*/ComponentCarrierMapUe/*/LteUePhy/ReportUeMeasurements",
+  MakeCallback(&UeMeasurements));   // RSRP/RSRQ de la cellule servante et de la voisine
+\end{lstlisting}
+
+L'algorithme A2-A4 déclenche le handover en deux conditions. L'événement A2 indique que
+la RSRQ de la cellule servante passe sous \code{ServingCellThreshold}. L'événement A4
+indique qu'une cellule voisine dépasse la servante d'au moins \code{NeighbourCellOffset}.
+
+\begin{lstlisting}[style=term]
+t=0.0202 s : UE 1 connecte a la cellule 1
+t=22 s     : HANDOVER START  UE 1  cellule 1 -> 2
+t=22.0042 s: HANDOVER OK     UE 1  maintenant sur cellule 2 (RNTI 1)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{a6_handover.png}
+\caption{RSRP des deux cellules (en haut), débit DL (au milieu) et zoom de $\pm$1 s
+autour du handover (en bas)}
+\label{fig:a6}
+\end{figure}
+
+\begin{interpretation}
+\begin{itemize}
+  \item \textbf{Instant du handover.} t = 22,0 s, soit $x = 520$ m. Les RSRP des deux
+        cellules se croisent à $x = 500$ m (21 s). À 22 s, eNB2 dépasse eNB1 d'environ
+        1 dB, ce qui correspond à l'offset de l'algorithme. Ce léger retard évite les
+        bascules répétées (ping-pong) au point d'équilibre.
+  \item \textbf{Durée.} La procédure \code{HandoverStart} $\rightarrow$
+        \code{HandoverEndOk} dure \textbf{4,2 ms}. Pendant ce temps, les paquets en attente
+        dans eNB1 sont transférés à eNB2 par X2.
+  \item \textbf{RSRP.} Avant le handover, la cellule servante est eNB1, dont le signal
+        décroît. Après, la cellule servante est eNB2, dont le signal croît. L'UE reste donc
+        toujours sur la cellule la plus forte, à 1 dB près.
+  \item \textbf{Débit.} Il suit le RSRP de la cellule servante. Il est de 10 Mb/s près des
+        eNodeB et descend à environ 6 Mb/s au bord de cellule (même valeur qu'en A.4 à
+        500 m), d'où une forme en V. Autour de la bascule, quelques fenêtres de 50 ms à
+        débit nul sont suivies de rafales : en bord de cellule, des paquets retransmis
+        (HARQ) sont délivrés en retard, par groupes.
+  \item \textbf{Conclusion.} Le handover intra-LTE via X2 provoque une coupure de quelques
+        millisecondes seulement. La baisse de débit observée est due aux mauvaises
+        conditions radio en bord de cellule, et non à la bascule elle-même.
+\end{itemize}
+\end{interpretation}
+
+\subsection*{Comparaison : sans algorithme de handover et algorithme A3}
+
+L'énoncé précise que \code{AddX2Interface()} seul ne déclenche aucun handover. Nous avons
+vérifié ce point avec \code{NoOp\-Handover\-Algorithm}, et comparé A2-A4 à l'algorithme
+\code{A3Rsrp\-Handover\-Algorithm} : la voisine doit dépasser la servante de 3 dB pendant
+256 ms. Pour compter les paquets perdus, chaque scénario est relancé avec un flux CBR de
+2 Mb/s, que la cellule écoule sans saturer (8542 paquets émis).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Algorithme & Événement & Position UE & Pertes (CBR 2 Mb/s) \\
+\midrule
+A2-A4-RSRQ & handover à 22,00 s & $x = 520$ m & \textbf{4} \\
+A3-RSRP (3 dB, 256 ms) & handover à 24,46 s & $x = 569$ m & 27 \\
+Aucun & coupure (RLF) à 27,63 s & $x = 633$ m & \textbf{350} \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des algorithmes de handover}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{a6_comparaison_algos.png}
+\caption{Débit DL le long de la trajectoire selon l'algorithme (traits pointillés : handover
+ou coupure)}
+\label{fig:a6algos}
+\end{figure}
+
+\begin{interpretation}
+\begin{itemize}
+  \item \textbf{Sans algorithme}, l'UE reste attaché à eNB1 en s'éloignant. Après le
+        croisement des RSRP, le signal d'eNB2 devient plus fort que le sien et le brouille :
+        le débit devient erratique pendant 6 s. À 27,63 s, l'UE détecte une rupture du lien
+        radio (\emph{Radio Link Failure}), puis se reconnecte à eNB2 230 ms plus tard. Ce
+        n'est pas un handover mais une reconnexion après coupure : 350 paquets perdus.
+  \item \textbf{A3} bascule 2,5 s plus tard qu'A2-A4, car il exige 3 dB d'écart pendant
+        256 ms. Il protège mieux contre le ping-pong, mais garde l'UE plus longtemps dans
+        une cellule dégradée : 27 paquets perdus contre 4.
+  \item Le réglage du handover est donc un compromis entre stabilité (éviter les
+        allers-retours) et qualité au bord de la cellule.
+\end{itemize}
+\end{interpretation}
+
+%==================== CONCLUSION A ====================
+\section*{Conclusion de la partie A}
+\addcontentsline{toc}{section}{Conclusion de la partie A}
+
+\begin{itemize}
+  \item Le module LTE de NS-3 modélise une chaîne complète UE -- eNodeB -- SGW -- PGW
+        -- Internet. Les captures montrent le tunnel GTP-U, qui isole l'adressage de l'UE
+        du cœur de réseau.
+  \item Une cellule de 5 MHz offre environ 17,5 Mb/s au maximum. Ce débit décroît par
+        paliers avec la distance (adaptation de lien). L'uplink, limité par la faible
+        puissance de l'UE, est le premier à se dégrader.
+  \item Sans fading, la mobilité n'agit qu'à travers la distance parcourue. Avec les
+        évanouissements rapides, la vitesse dégrade réellement le lien : à 60 km/h, le débit
+        DL chute de 58 \% (effet Doppler).
+  \item Le handover X2 (A2-A4-RSRQ) bascule l'UE vers la meilleure cellule en 4,2 ms, avec
+        seulement 4 paquets perdus. Sans algorithme, l'UE subit une coupure radio et perd
+        350 paquets.
+\end{itemize}
+
+
+\end{document}
